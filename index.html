@@ -1,0 +1,1338 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Le Familier — V2</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --noir:#0a0a0f;--noir2:#12121a;--noir3:#1c1c28;--gris:#2e2e3e;--gris2:#4a4a5e;--gris3:#7a7a8e;
+  --ivoire:#e8e4d9;--ivoire2:#c8c4b9;--rouge:#8b1a1a;--rouge2:#c0392b;
+  --or:#b8860b;--or2:#daa520;--vert:#1a3a2a;--vert2:#2d5a3d;--bleu:#1a2a4a;--bleu2:#2a4a7a;
+}
+body{background:var(--noir);color:var(--ivoire);font-family:'Cormorant Garamond',serif;min-height:100vh;overflow-x:hidden}
+.app{display:grid;grid-template-columns:280px 1fr;min-height:100vh}
+.sidebar{background:var(--noir2);border-right:1px solid var(--gris);display:flex;flex-direction:column}
+.familiar-zone{padding:20px;border-bottom:1px solid var(--gris);cursor:pointer;user-select:none}
+.familiar-svg-wrap{width:110px;height:110px;margin:0 auto 12px;display:flex;align-items:center;justify-content:center}
+.familiar-name{font-family:'Space Mono',monospace;font-size:10px;color:var(--gris3);text-align:center;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px}
+.familiar-selector{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+.fam-btn{width:26px;height:26px;border:1px solid var(--gris);background:transparent;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;transition:all .2s;color:var(--ivoire2)}
+.fam-btn:hover,.fam-btn.active{border-color:var(--or);color:var(--or);background:rgba(184,134,11,.1)}
+.speech-bubble{margin:12px 16px;background:var(--noir3);border:1px solid var(--gris);border-radius:0 10px 10px 10px;padding:12px;font-size:13px;line-height:1.6;color:var(--ivoire2);min-height:72px;font-style:italic;position:relative;transition:opacity .4s}
+.speech-bubble::before{content:'';position:absolute;top:-1px;left:-1px;width:10px;height:10px;border-left:1px solid var(--gris);border-top:1px solid var(--gris)}
+.nav{padding:12px 0}
+.nav-item{padding:9px 16px;cursor:pointer;font-family:'Space Mono',monospace;font-size:10px;letter-spacing:1px;color:var(--gris3);text-transform:uppercase;transition:all .2s;border-left:2px solid transparent;display:flex;align-items:center;gap:10px}
+.nav-item:hover{color:var(--ivoire);background:var(--noir3)}
+.nav-item.active{color:var(--or);border-left-color:var(--or);background:rgba(184,134,11,.05)}
+.nav-item svg{width:13px;height:13px;flex-shrink:0}
+.nav-section{padding:6px 16px 4px;font-family:'Space Mono',monospace;font-size:9px;color:var(--gris);letter-spacing:2px;text-transform:uppercase;margin-top:4px}
+.sidebar-footer{margin-top:auto;padding:14px 16px;border-top:1px solid var(--gris);display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.streak-badge{font-family:'Space Mono',monospace;font-size:9px;color:var(--gris3);letter-spacing:1px}
+.streak-number{font-size:22px;color:var(--or);font-weight:700;display:block;margin-top:2px;line-height:1}
+.main{display:flex;flex-direction:column;overflow:hidden}
+.topbar{background:var(--noir2);border-bottom:1px solid var(--gris);padding:14px 28px;display:flex;align-items:center;justify-content:space-between}
+.page-title{font-size:20px;font-weight:300;letter-spacing:1px}
+.topbar-actions{display:flex;gap:10px;align-items:center}
+.btn{font-family:'Space Mono',monospace;font-size:10px;letter-spacing:1px;padding:7px 14px;border:1px solid var(--gris);background:transparent;color:var(--ivoire2);cursor:pointer;text-transform:uppercase;transition:all .2s;border-radius:2px}
+.btn:hover{border-color:var(--or2);color:var(--or2)}
+.btn.primary{border-color:var(--rouge);color:var(--rouge);background:rgba(139,26,26,.1)}
+.btn.primary:hover{background:rgba(192,57,43,.2);border-color:var(--rouge2);color:var(--rouge2)}
+.btn.success{border-color:var(--vert2);color:var(--vert2)}
+.btn.success:hover{background:rgba(45,90,61,.2)}
+.btn.ai{border-color:var(--bleu2);color:var(--bleu2);background:rgba(26,42,74,.2)}
+.btn.ai:hover{background:rgba(42,74,122,.3)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.content{flex:1;overflow-y:auto;padding:28px}
+.panel{display:none}.panel.active{display:block}
+
+/* TIMER */
+.timer-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:820px}
+.timer-card{background:var(--noir2);border:1px solid var(--gris);padding:28px}
+.timer-label{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:3px;color:var(--gris3);text-transform:uppercase;margin-bottom:12px;text-align:center}
+.timer-ring-wrap{position:relative;width:150px;height:150px;margin:0 auto}
+.timer-ring-wrap svg{transform:rotate(-90deg)}
+circle.ring-bg{fill:none;stroke:var(--gris);stroke-width:3}
+circle.ring-prog{fill:none;stroke:var(--or);stroke-width:3;stroke-linecap:round;transition:stroke-dashoffset .9s linear}
+circle.ring-prog.break-ring{stroke:var(--vert2)}
+circle.ring-prog.wall-ring{stroke:var(--rouge2)}
+.timer-ring-time{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Space Mono',monospace;font-size:26px;color:var(--ivoire);letter-spacing:-1px}
+.timer-ring-label{position:absolute;bottom:14px;left:0;right:0;text-align:center;font-family:'Space Mono',monospace;font-size:8px;letter-spacing:2px;color:var(--gris3);text-transform:uppercase}
+.pom-dots{display:flex;gap:5px;justify-content:center;margin-top:12px}
+.pom-dot{width:8px;height:8px;border-radius:50%;border:1px solid var(--gris2);background:transparent;transition:background .3s}
+.pom-dot.done{background:var(--or);border-color:var(--or)}
+.timer-controls{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+.settings-row{display:flex;align-items:center;gap:10px;margin-top:10px;justify-content:center;flex-wrap:wrap}
+.settings-row label{font-family:'Space Mono',monospace;font-size:9px;color:var(--gris3);letter-spacing:1px}
+.settings-row input[type=number]{width:56px;background:var(--noir3);border:1px solid var(--gris);color:var(--ivoire);font-family:'Space Mono',monospace;font-size:13px;padding:5px 8px;text-align:center;outline:none}
+
+/* FORM */
+.session-form,.card-section{background:var(--noir2);border:1px solid var(--gris);padding:28px;max-width:720px}
+.form-group{margin-bottom:20px}
+.form-label{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--gris3);text-transform:uppercase;display:block;margin-bottom:7px}
+.form-input{width:100%;background:var(--noir3);border:1px solid var(--gris);color:var(--ivoire);font-family:'Cormorant Garamond',serif;font-size:16px;padding:9px 13px;outline:none;transition:border .2s;resize:none}
+.form-input:focus{border-color:var(--or)}
+.words-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;align-items:end}
+.words-result{font-family:'Space Mono',monospace;font-size:22px;color:var(--or2);text-align:center;line-height:1}
+.words-result-label{font-family:'Space Mono',monospace;font-size:8px;color:var(--gris3);letter-spacing:2px;text-align:center;margin-top:4px}
+.tag-row{display:flex;gap:6px;flex-wrap:wrap}
+.tag{font-family:'Space Mono',monospace;font-size:9px;padding:5px 10px;border:1px solid var(--gris);color:var(--gris3);cursor:pointer;transition:all .2s;border-radius:2px;letter-spacing:1px}
+.tag:hover{border-color:var(--ivoire2);color:var(--ivoire2)}
+.tag.active{border-color:var(--or);color:var(--or);background:rgba(184,134,11,.1)}
+.tag.project-tag{border-color:var(--bleu2);color:var(--bleu2)}
+.tag.project-tag.active{background:rgba(42,74,122,.2)}
+.project-select{width:100%;background:var(--noir3);border:1px solid var(--gris);color:var(--ivoire);font-family:'Space Mono',monospace;font-size:10px;padding:9px 13px;outline:none;cursor:pointer}
+
+/* HISTORY */
+.history-filters{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap;align-items:center}
+.history-list{display:flex;flex-direction:column;gap:14px}
+.hcard{background:var(--noir2);border:1px solid var(--gris);padding:20px;cursor:pointer;transition:border .2s}
+.hcard:hover{border-color:var(--gris2)}
+.hcard-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
+.hcard-title{font-size:17px;font-weight:400;color:var(--ivoire)}
+.hcard-meta{font-family:'Space Mono',monospace;font-size:9px;color:var(--gris3);text-align:right;line-height:1.8}
+.hcard-body{font-size:13px;color:var(--ivoire2);line-height:1.6;margin-bottom:10px;-webkit-line-clamp:2;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
+.hcard-stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat-pill{font-family:'Space Mono',monospace;font-size:9px;color:var(--gris3);background:var(--noir3);padding:3px 8px;border-radius:2px;letter-spacing:1px}
+.stat-pill span{color:var(--or2)}
+
+/* STATS */
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px}
+.stat-card{background:var(--noir2);border:1px solid var(--gris);padding:20px}
+.stat-big{font-family:'Space Mono',monospace;font-size:32px;color:var(--or2);line-height:1;margin-bottom:4px}
+.stat-desc{font-family:'Space Mono',monospace;font-size:9px;color:var(--gris3);letter-spacing:1px}
+.chart-wrap{background:var(--noir2);border:1px solid var(--gris);padding:24px;margin-bottom:20px}
+.chart-title{font-family:'Space Mono',monospace;font-size:9px;color:var(--gris3);letter-spacing:2px;text-transform:uppercase;margin-bottom:16px}
+.bar-chart{display:flex;align-items:flex-end;gap:6px;height:120px}
+.bar-col{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1}
+.bar{background:var(--or);border-radius:2px 2px 0 0;width:100%;min-height:2px;transition:height .4s}
+.bar-label{font-family:'Space Mono',monospace;font-size:8px;color:var(--gris3);white-space:nowrap}
+.bar-val{font-family:'Space Mono',monospace;font-size:8px;color:var(--or2)}
+.insight-card{background:var(--noir3);border:1px solid var(--gris);border-left:2px solid var(--or);padding:16px 20px;margin-bottom:12px}
+.insight-label{font-family:'Space Mono',monospace;font-size:9px;color:var(--or);letter-spacing:2px;margin-bottom:6px}
+.insight-text{font-size:14px;color:var(--ivoire2);line-height:1.6}
+
+/* PROJECTS */
+.project-list{display:flex;flex-direction:column;gap:12px;max-width:640px}
+.project-row{background:var(--noir2);border:1px solid var(--gris);padding:18px 22px;display:flex;align-items:center;gap:14px}
+.project-info{flex:1}
+.project-row-name{font-size:17px;margin-bottom:4px;display:flex;align-items:center;gap:10px}
+.project-row-meta{font-family:'Space Mono',monospace;font-size:9px;color:var(--gris3);line-height:1.8}
+.progress-bar{height:2px;background:var(--gris);margin-top:8px;overflow:hidden}
+.progress-fill{height:100%;background:var(--or);transition:width .6s}
+.familiar-badge{font-family:'Space Mono',monospace;font-size:9px;padding:3px 8px;border:1px solid var(--bleu2);color:var(--bleu2);border-radius:2px}
+
+/* WALL MODE */
+.wall-mode{background:var(--noir2);border:1px solid var(--rouge);padding:28px;max-width:720px}
+.wall-title{font-family:'Space Mono',monospace;font-size:10px;letter-spacing:3px;color:var(--rouge2);text-transform:uppercase;margin-bottom:20px}
+.wall-trigger{background:var(--noir3);border:1px solid var(--gris);border-left:2px solid var(--gris2);padding:16px 20px;margin-bottom:12px;cursor:pointer;transition:border-color .2s}
+.wall-trigger:hover{border-left-color:var(--or2)}
+.wall-trigger-label{font-family:'Space Mono',monospace;font-size:9px;color:var(--gris3);letter-spacing:1px;margin-bottom:6px}
+.wall-trigger-text{font-size:15px;color:var(--ivoire2);line-height:1.6;font-style:italic}
+.wall-refresh{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+
+/* AI ANALYSIS */
+.ai-section{background:var(--noir2);border:1px solid var(--bleu2);padding:28px;max-width:720px;margin-top:20px}
+.ai-title{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:3px;color:var(--bleu2);text-transform:uppercase;margin-bottom:16px}
+.ai-response{font-size:15px;line-height:1.8;color:var(--ivoire2);white-space:pre-wrap;font-style:italic}
+.ai-loading{font-family:'Space Mono',monospace;font-size:11px;color:var(--gris3);letter-spacing:1px}
+.typing-dot{display:inline-block;animation:blink 1.2s infinite}
+.typing-dot:nth-child(2){animation-delay:.2s}
+.typing-dot:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:0}40%{opacity:1}}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:100;padding:20px}
+.modal-overlay.open{display:flex}
+.modal{background:var(--noir2);border:1px solid var(--gris);max-width:700px;width:100%;max-height:88vh;overflow-y:auto}
+.modal-header{padding:20px 28px;border-bottom:1px solid var(--gris);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--noir2);z-index:1}
+.modal-title{font-size:20px;font-weight:300}
+.modal-body{padding:28px}
+.modal-close{background:transparent;border:none;color:var(--gris3);cursor:pointer;font-size:18px}
+.modal-close:hover{color:var(--ivoire)}
+.session-detail-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px}
+
+/* ALERT */
+.alert{position:fixed;bottom:20px;right:20px;background:var(--noir3);border:1px solid var(--or);padding:14px 20px;font-family:'Space Mono',monospace;font-size:11px;color:var(--or2);z-index:200;max-width:380px;line-height:1.7;transform:translateX(130%);transition:transform .4s cubic-bezier(.23,1,.32,1)}
+.alert.show{transform:translateX(0)}
+
+/* PATTERNS */
+.pattern-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.pattern-card{background:var(--noir3);border:1px solid var(--gris);padding:16px}
+.pattern-label{font-family:'Space Mono',monospace;font-size:9px;color:var(--gris3);letter-spacing:1px;margin-bottom:6px}
+.pattern-val{font-size:16px;color:var(--ivoire);line-height:1.4}
+.pattern-sub{font-family:'Space Mono',monospace;font-size:9px;color:var(--or2);margin-top:4px}
+
+/* SEPARATOR */
+.sep{height:1px;background:var(--gris);margin:20px 0}
+
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.familiar-anim{animation:float 3s ease-in-out infinite}
+.familiar-anim.active{animation:float 1.4s ease-in-out infinite}
+
+/* SEARCH */
+.search-box{background:var(--noir3);border:1px solid var(--gris);color:var(--ivoire);font-family:'Space Mono',monospace;font-size:10px;padding:7px 12px;outline:none;width:200px}
+.search-box:focus{border-color:var(--or)}
+
+/* TAG INPUT */
+.tag-input-row{display:flex;gap:8px;align-items:center;margin-top:8px}
+.tag-input{background:var(--noir3);border:1px solid var(--gris);color:var(--ivoire);font-family:'Space Mono',monospace;font-size:10px;padding:5px 10px;outline:none;flex:1}
+.custom-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.custom-tag{font-family:'Space Mono',monospace;font-size:9px;padding:4px 8px;background:var(--noir3);border:1px solid var(--gris2);color:var(--ivoire2);border-radius:2px;display:flex;align-items:center;gap:6px}
+.custom-tag button{background:transparent;border:none;color:var(--gris3);cursor:pointer;font-size:11px;line-height:1;padding:0}
+
+/* CORR TABLE */
+.corr-table{width:100%;border-collapse:collapse;font-family:'Space Mono',monospace;font-size:10px;margin-top:12px}
+.corr-table th{color:var(--gris3);letter-spacing:1px;padding:8px 12px;border-bottom:1px solid var(--gris);text-align:left;font-weight:400}
+.corr-table td{padding:8px 12px;border-bottom:1px solid var(--noir3);color:var(--ivoire2)}
+.corr-table td:last-child{color:var(--or2)}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="familiar-zone" onclick="cycleFamiliar()">
+    <div class="familiar-svg-wrap">
+      <div class="familiar-anim" id="familiarAnim">
+        <div id="familiarSvgWrap"></div>
+      </div>
+    </div>
+    <div class="familiar-name" id="familiarNameLabel">Le Corbeau</div>
+    <div class="familiar-selector">
+      <button class="fam-btn active" onclick="setFamiliar(0,event)" title="Corbeau">🪶</button>
+      <button class="fam-btn" onclick="setFamiliar(1,event)" title="Renard">🦊</button>
+      <button class="fam-btn" onclick="setFamiliar(2,event)" title="Chauve-souris">🦇</button>
+      <button class="fam-btn" onclick="setFamiliar(3,event)" title="Sphinx">🦋</button>
+      <button class="fam-btn" onclick="setFamiliar(4,event)" title="Tardigrade">🔬</button>
+    </div>
+  </div>
+
+  <div class="speech-bubble" id="speechBubble">Alors. Tu es là. C'est déjà ça.</div>
+
+  <nav class="nav">
+    <div class="nav-section">Écriture</div>
+    <div class="nav-item active" onclick="showPanel('timer')" id="nav-timer">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Session
+    </div>
+    <div class="nav-item" onclick="showPanel('wall')" id="nav-wall">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>Mode mur
+    </div>
+    <div class="nav-item" onclick="showPanel('log')" id="nav-log">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Journal
+    </div>
+    <div class="nav-section">Suivi</div>
+    <div class="nav-item" onclick="showPanel('history')" id="nav-history">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="12 8 12 12 14 14"/><path d="M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5"/></svg>Historique
+    </div>
+    <div class="nav-item" onclick="showPanel('stats')" id="nav-stats">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Statistiques
+    </div>
+    <div class="nav-item" onclick="showPanel('analysis')" id="nav-analysis">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>Analyse IA
+    </div>
+    <div class="nav-section">Projets</div>
+    <div class="nav-item" onclick="showPanel('projects')" id="nav-projects">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>Projets
+    </div>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="streak-badge"><span class="streak-number" id="streakNumber">0</span>JOURS CONSÉCUTIFS</div>
+    <div class="streak-badge"><span class="streak-number" id="todayWords" style="color:var(--ivoire2)">0</span>MOTS AUJOURD'HUI</div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="topbar">
+    <div class="page-title" id="pageTitle">Session</div>
+    <div class="topbar-actions">
+      <button class="btn" onclick="exportData()">↓ Exporter</button>
+      <button class="btn" onclick="document.getElementById('importFile').click()">↑ Importer</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- TIMER -->
+    <div class="panel active" id="panel-timer">
+      <div class="timer-grid">
+        <div class="timer-card">
+          <div class="timer-label">Pomodoro</div>
+          <div class="timer-ring-wrap">
+            <svg width="150" height="150" viewBox="0 0 150 150">
+              <circle class="ring-bg" cx="75" cy="75" r="65"/>
+              <circle class="ring-prog" id="timerRing" cx="75" cy="75" r="65"/>
+            </svg>
+            <div class="timer-ring-time" id="timerDisplay">25:00</div>
+            <div class="timer-ring-label" id="timerPhaseLabel">travail</div>
+          </div>
+          <div class="pom-dots" id="pomodoroCount"></div>
+          <div class="timer-controls">
+            <button class="btn primary" id="timerBtn" onclick="toggleTimer()">▶ Démarrer</button>
+            <button class="btn" onclick="resetTimer()">↺ Reset</button>
+          </div>
+          <div class="settings-row">
+            <label>Travail</label>
+            <input type="number" id="workMin" value="25" min="1" max="180" onchange="updateTimerSettings()">
+            <label>min</label>
+            <label>Pause</label>
+            <input type="number" id="breakMin" value="5" min="1" max="60" onchange="updateTimerSettings()">
+            <label>min</label>
+          </div>
+        </div>
+
+        <div class="timer-card">
+          <div class="timer-label">Contexte de session</div>
+          <div class="form-group">
+            <div class="form-label">Projet actif</div>
+            <select class="project-select" id="activeProject" onchange="onProjectChange()"></select>
+          </div>
+          <div class="form-group">
+            <div class="form-label">Mots au départ</div>
+            <input type="number" class="form-input" id="wordsStart" placeholder="Obligatoire avant de démarrer" min="0">
+          </div>
+          <div class="form-group">
+            <div class="form-label">Mode de travail</div>
+            <div class="tag-row">
+              <div class="tag" onclick="toggleSingleTag('mode','ecriture',this)">Écriture</div>
+              <div class="tag" onclick="toggleSingleTag('mode','reecriture',this)">Réécriture</div>
+              <div class="tag" onclick="toggleSingleTag('mode','recherche',this)">Recherche</div>
+              <div class="tag" onclick="toggleSingleTag('mode','planification',this)">Planification</div>
+            </div>
+          </div>
+          <div class="form-group">
+            <div class="form-label">Humeur de départ</div>
+            <div class="tag-row">
+              <div class="tag" onclick="toggleSingleTag('startMood','en feu',this)">En feu</div>
+              <div class="tag" onclick="toggleSingleTag('startMood','solide',this)">Solide</div>
+              <div class="tag" onclick="toggleSingleTag('startMood','bloquée',this)">Bloquée</div>
+              <div class="tag" onclick="toggleSingleTag('startMood','fatiguée',this)">Fatiguée</div>
+              <div class="tag" onclick="toggleSingleTag('startMood','résignée',this)">Résignée</div>
+            </div>
+          </div>
+          <div id="projectGoalInfo" style="display:none;margin-top:8px;padding:10px 14px;background:var(--noir3);border-left:2px solid var(--or);font-family:'Space Mono',monospace;font-size:10px;color:var(--gris3);line-height:1.8"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- WALL MODE -->
+    <div class="panel" id="panel-wall">
+      <div class="wall-mode">
+        <div class="wall-title">⚡ Mode mur — tu es bloquée</div>
+        <div style="font-size:15px;color:var(--ivoire2);margin-bottom:20px;line-height:1.7">Le familier ne va pas te gueuler dessus. Il va te donner des amorces. Clique sur ce qui résonne, ignore le reste. Aucune obligation de résultat.</div>
+        <div id="wallTriggers"></div>
+        <div class="wall-refresh">
+          <button class="btn" onclick="generateWallTriggers('character')">Personnages</button>
+          <button class="btn" onclick="generateWallTriggers('scene')">Scène</button>
+          <button class="btn" onclick="generateWallTriggers('world')">Univers</button>
+          <button class="btn" onclick="generateWallTriggers('random')">Surprise</button>
+          <button class="btn ai" onclick="generateWallTriggersAI()">✦ IA — basé sur mes projets</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOG -->
+    <div class="panel" id="panel-log">
+      <div class="session-form">
+        <div class="form-group">
+          <div class="form-label">Projet</div>
+          <select class="project-select" id="logProject"></select>
+        </div>
+        <div class="form-group">
+          <div class="form-label">Titre du billet</div>
+          <input type="text" class="form-input" id="logTitle" placeholder="Ce que tu veux appeler cette session...">
+        </div>
+        <div class="form-group">
+          <div class="form-label">Compte de mots</div>
+          <div class="words-row">
+            <div><div class="form-label">Avant</div><input type="number" class="form-input" id="logWordsStart" placeholder="0" oninput="calcWords()"></div>
+            <div><div class="form-label">Après</div><input type="number" class="form-input" id="logWordsEnd" placeholder="0" oninput="calcWords()"></div>
+            <div><div class="words-result" id="wordsCalc">—</div><div class="words-result-label">mots écrits</div></div>
+          </div>
+        </div>
+        <div class="form-group">
+          <div class="form-label">Temps (minutes)</div>
+          <input type="number" class="form-input" id="logTime" placeholder="ex: 90">
+        </div>
+        <div class="form-group">
+          <div class="form-label">Humeur de fin</div>
+          <div class="tag-row" id="logMoodRow">
+            <div class="tag" onclick="toggleSingleTag('logMood','satisfaite',this)">Satisfaite</div>
+            <div class="tag" onclick="toggleSingleTag('logMood','épuisée',this)">Épuisée</div>
+            <div class="tag" onclick="toggleSingleTag('logMood','frustrée',this)">Frustrée</div>
+            <div class="tag" onclick="toggleSingleTag('logMood','enthousiaste',this)">Enthousiaste</div>
+            <div class="tag" onclick="toggleSingleTag('logMood','soulagée',this)">Soulagée</div>
+            <div class="tag" onclick="toggleSingleTag('logMood','bloquée',this)">Bloquée</div>
+          </div>
+        </div>
+        <div class="form-group">
+          <div class="form-label">Tags libres</div>
+          <div class="tag-input-row">
+            <input type="text" class="tag-input" id="customTagInput" placeholder="Ajouter un tag..." onkeydown="if(event.key==='Enter')addCustomTag()">
+            <button class="btn" onclick="addCustomTag()">+</button>
+          </div>
+          <div class="custom-tags" id="customTagsDisplay"></div>
+        </div>
+        <div class="form-group">
+          <div class="form-label">Billet de session</div>
+          <textarea class="form-input" id="logEntry" rows="7" placeholder="Laisse-toi aller. Personne d'autre ne lira ça."></textarea>
+        </div>
+        <div class="form-group">
+          <div class="form-label">Idées en vrac — à traiter plus tard</div>
+          <textarea class="form-input" id="logIdeas" rows="3" placeholder="Ce qui a émergé pendant la session..."></textarea>
+        </div>
+        <div style="display:flex;gap:10px">
+          <button class="btn primary" onclick="saveSession()">Sauvegarder la session</button>
+          <button class="btn" onclick="clearLogForm()">Effacer</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- HISTORY -->
+    <div class="panel" id="panel-history">
+      <div class="history-filters" id="historyFilters">
+        <input type="text" class="search-box" placeholder="Rechercher..." oninput="searchHistory(this.value)">
+      </div>
+      <div class="history-list" id="historyList"></div>
+    </div>
+
+    <!-- STATS -->
+    <div class="panel" id="panel-stats">
+      <div class="stats-grid" id="statsGrid"></div>
+      <div class="chart-wrap" id="weeklyChart" style="display:none">
+        <div class="chart-title">Mots écrits — 8 dernières semaines</div>
+        <div class="bar-chart" id="barChart"></div>
+      </div>
+      <div class="chart-wrap" id="hourChart" style="display:none">
+        <div class="chart-title">Productivité par heure de la journée</div>
+        <div class="bar-chart" id="hourBarChart"></div>
+      </div>
+      <div id="patternsSection"></div>
+      <div id="moodCorrSection"></div>
+    </div>
+
+    <!-- AI ANALYSIS -->
+    <div class="panel" id="panel-analysis">
+      <div class="card-section" style="max-width:720px">
+        <div style="font-family:'Space Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--bleu2);text-transform:uppercase;margin-bottom:12px">✦ Analyse IA — ton familier lit tes sessions</div>
+        <div style="font-size:14px;color:var(--ivoire2);line-height:1.7;margin-bottom:20px">Le familier analyse ton historique réel et te donne un bilan honnête. Pas de compliments. Des données, des patterns, et ce qu'il pense vraiment.</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px">
+          <button class="btn ai" onclick="runAIAnalysis('week')">Bilan cette semaine</button>
+          <button class="btn ai" onclick="runAIAnalysis('month')">Bilan ce mois</button>
+          <button class="btn ai" onclick="runAIAnalysis('patterns')">Mes patterns d'écriture</button>
+          <button class="btn ai" onclick="runAIAnalysis('project')">État de mes projets</button>
+          <button class="btn ai" onclick="runAIAnalysis('blocks')">Mes blocages récurrents</button>
+        </div>
+        <div style="margin-bottom:12px">
+          <div class="form-label">Question libre au familier</div>
+          <div style="display:flex;gap:10px">
+            <input type="text" class="form-input" id="aiQuestion" placeholder="Ex: pourquoi j'écris moins le vendredi ?" style="flex:1">
+            <button class="btn ai" onclick="runAIAnalysis('custom')">Envoyer ✦</button>
+          </div>
+        </div>
+      </div>
+      <div class="ai-section" id="aiSection" style="display:none">
+        <div class="ai-title" id="aiSectionTitle">Analyse</div>
+        <div id="aiResponse" class="ai-response"></div>
+      </div>
+    </div>
+
+    <!-- PROJECTS -->
+    <div class="panel" id="panel-projects">
+      <div style="background:var(--noir2);border:1px solid var(--gris);padding:20px 24px;max-width:640px;margin-bottom:20px">
+        <div class="form-label" style="margin-bottom:12px">Nouveau projet</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+          <div><div class="form-label">Nom</div><input type="text" class="form-input" id="newProjectName" placeholder="Rita, Maddie..."></div>
+          <div><div class="form-label">Objectif (mots)</div><input type="number" class="form-input" id="newProjectGoal" placeholder="80000"></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:16px">
+          <div>
+            <div class="form-label">Deadline</div>
+            <input type="date" class="form-input" id="newProjectDeadline" style="background:var(--noir3);border:1px solid var(--gris);color:var(--ivoire);font-family:'Space Mono',monospace;font-size:10px;padding:9px 13px">
+          </div>
+          <div>
+            <div class="form-label">Familier attitré</div>
+            <select class="project-select" id="newProjectFamiliar">
+              <option value="">— Aucun —</option>
+              <option value="0">🪶 Le Corbeau</option>
+              <option value="1">🦊 Le Renard</option>
+              <option value="2">🦇 La Chauve-souris</option>
+              <option value="3">🦋 Le Sphinx</option>
+              <option value="4">🔬 Le Tardigrade</option>
+            </select>
+          </div>
+          <div>
+            <div class="form-label">Mots de départ</div>
+            <input type="number" class="form-input" id="newProjectStartWords" placeholder="0">
+          </div>
+        </div>
+        <button class="btn success" onclick="addProject()">+ Créer le projet</button>
+      </div>
+      <div class="project-list" id="projectList"></div>
+    </div>
+
+  </div>
+</main>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModalClick(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle"></div>
+      <button class="modal-close" onclick="document.getElementById('modalOverlay').classList.remove('open')">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<div class="alert" id="alertBox"></div>
+
+<script>
+// ─── STATE ────────────────────────────────────────────────────────────────────
+let S = {
+  familiar:0, sessions:[], projects:[], streak:0,
+  lastSessionDate:null, bestStreak:0,
+  mode:'', startMood:'', logMood:'',
+  customTags:[]
+};
+
+// ─── FAMILIARS ────────────────────────────────────────────────────────────────
+const FAM = [
+  {
+    name:'Le Corbeau',
+    draw:drawCrow,
+    greet:["Alors. Tu es là. C'est déjà ça.","Kraaa. T'as mis le temps, putain.","Le manuscrit ne s'écrira pas tout seul.","Encore toi. Bien. Ouvre le fichier.","Je t'attendais. Le silence commençait à me peser."],
+    disp:["Hé. Ce truc sur ton écran, c'est pas ton manuscrit. Kraaa.","Instagram peut attendre. Rita te regarde depuis sa page.","Tu fais quoi là ? Parce que ça ressemble à du foutage de gueule.","Vingt minutes sans écrire un seul mot. C'est un choix, ça.","T'as ouvert ce truc en pensant que j'allais pas le voir ? J'ai vu."],
+    pomEnd:["C'est fini. Pause méritée — ou pas, selon ce que t'as produit.","Kraaa. Le timer dit stop. Note tes mots avant de bouger.","Session terminée. Bilan.","Voilà. C'est fait. Ou pas fait. Mais c'est fini.","Allez. Lève-toi, bois quelque chose, et reviens."],
+    breakEnd:["La pause est morte. Long live la session.","Kraaa. Fini de buller. Le manuscrit te réclame.","T'as soufflé ? Bien. Maintenant t'as plus d'excuse.","Retour au boulot. Le repos, c'est pour les morts.","Cinq minutes pour se reposer ou se disperser. J'espère que t'as choisi le premier."],
+    motiv:["Je serai là demain aussi. On finit Rita ensemble, que tu le veuilles ou non.","T'as des doutes ? Bienvenue dans le club. Continue quand même.","Les mauvaises sessions existent. Celle d'aujourd'hui existe aussi. Kraaa.","Je ne te dirai pas que t'es géniale. Mais t'as pas arrêté. C'est plus rare qu'on croit.","L'écriture c'est pas de l'inspiration, c'est de l'entêtement. T'en as. Je le sais."],
+    wall:["Alors. T'es bloquée. Ça arrive même aux meilleures. Clique sur une amorce et recommence.","Kraaa. Le mur est là. Mais t'es là aussi. T'es plus grande que lui.","T'as écrit des trucs difficiles avant. T'as survécu. Tu vas survivre à ça aussi."]
+  },
+  {
+    name:'Le Renard',
+    draw:drawFox,
+    greet:["Enfin. J'allais m'ennuyer.","Tu arrives. Bien. Le vide avait mauvaise haleine.","Mmh. Bonne heure pour écrire. Ou mauvaise. Ça change quoi ?","Te voilà. Je gardais ta place.","L'heure creuse est passée. C'est maintenant que ça devient intéressant."],
+    disp:["Ce n'est pas ce que tu étais censée faire.","Curieux. Cet onglet n'a pas l'air d'être ton manuscrit.","Je ne juge pas. Je constate. T'as décroché.","La proie la plus difficile à attraper, c'est ta propre attention.","Quinze minutes de distraction habillées en pause. On s'y reprend ?"],
+    pomEnd:["C'est fini. Note tes mots. Maintenant.","Session close. Le renard approuve — ou pas.","Temps écoulé. Bilan ?","Voilà. Terminé. T'as été honnête avec toi-même ?","Le timer s'est arrêté. Toi aussi. Note."],
+    breakEnd:["La pause est consommée. Retour à la chasse.","Fini de te reposer. Le texte t'attend.","Le renard ne s'arrête pas longtemps. Et toi ?","C'est l'heure.","Repos terminé. Reprends."],
+    motiv:["Le renard ne lâche pas sa piste. Toi non plus.","T'as des jours difficiles. Continue quand même.","Je reste là, quoi qu'il arrive.","Les doutes sont normaux. Les abandonner ne l'est pas.","La meilleure ruse, c'est la constance. Tu l'as."],
+    wall:["T'es à l'arrêt. Le renard connaît ça. La solution : un pas de côté, pas en arrière.","Bloquée ? Parfait. C'est souvent là que les bonnes idées se cachent.","Contourne. Si tu peux pas passer par là, passe par ailleurs."]
+  },
+  {
+    name:'La Chauve-souris',
+    draw:drawBat,
+    greet:["Oh. Tu travailles dans l'obscurité aussi. On est pareilles.","Je t'entendais venir. Bienvenue.","L'obscurité est propice à l'écriture. Tu as bien fait de revenir.","Te voilà. Le silence était presque parfait.","Je navigue à l'aveugle depuis des éons. Je peux t'aider."],
+    disp:["Ton sonar intérieur te dit quoi là ? Parce que c'est pas 'écris ta scène'.","Sortie de trajectoire détectée.","J'ai une vision nocturne excellente. Je vois ce que tu fais.","Dispersion. Je l'ai captée à trente mètres.","Le bruit de fond de cet onglet, c'est pas de la musique pour écrire."],
+    pomEnd:["Session terminée. Atterrissage en douceur.","Le sonar dit stop. Note tes mots.","C'est fini. T'es accrochée ou tu t'es laissée tomber ? Les deux sont des données.","Fini. Bilan.","La nuit avance. Note avant de perdre le fil."],
+    breakEnd:["Pause finie. Retour en vol.","Ton écholocalisation te dit : reprends.","La chauve-souris ne dort pas longtemps. Retour au texte.","C'est l'heure de reprendre.","Tu t'es reposée. Bien. Maintenant vole."],
+    motiv:["Je suis là dans le noir avec toi. Tu n'écris pas seule.","Continue. Même sans voir où tu vas. Surtout sans voir où tu vas.","Les meilleures choses s'écrivent dans l'incertitude.","Je ne te quitte pas.","L'obscurité n'est pas un obstacle. C'est ton territoire."],
+    wall:["Dans le noir aussi, on trouve sa route. Sonar activé.","Bloquée, c'est juste : pas encore trouvé la bonne fréquence. Continue d'écouter.","L'écholocalisation ça marche en envoyant des signaux. Lance quelque chose, même mauvais."]
+  },
+  {
+    name:'Le Sphinx',
+    draw:drawSphinx,
+    greet:["Tu es venue. L'acherontia atropos approuve.","La tête de mort sur mes ailes, c'est un rappel, pas une menace.","Me voilà. Toi aussi. On peut commencer.","Le sphinx des têtes de mort est patient. Toi, tu l'es moins. C'est bien.","Bienvenue dans la session. Je t'ai gardé un peu de nuit."],
+    disp:["La tête de mort sur mes ailes te regarde. Elle n'est pas contente.","Ce n'est pas de l'écriture. C'est de la procrastination avec une jolie interface.","Distraction détectée. Le sphinx juge.","La mort attend tout le monde. Ton manuscrit, lui, n'attend que toi.","Je suis un papillon avec un crâne. Prends ça comme une métaphore."],
+    pomEnd:["Session close. Le sphinx note.","C'est fini. Quelle transformation s'est opérée ?","Terminé. Note tes mots — chaque métamorphose compte.","Fini. Le sphinx enregistre.","C'est l'heure du bilan, pas des regrets."],
+    breakEnd:["La chrysalide est ouverte. Reprends ton vol.","Pause terminée. Retour à la transformation.","Le sphinx ne se repose jamais vraiment. Et toi ?","Reprends. La métamorphose n'est pas finie.","C'est l'heure."],
+    motiv:["Chaque session t'approche de la version finale. Même les mauvaises.","Je suis là, têtes de mort comprises. Continue.","La transformation est lente. Elle est réelle.","Tu ne t'arrêtes pas. Je ne m'arrête pas.","La chenille ne sait pas ce qu'elle deviendra. Elle continue quand même."],
+    wall:["La métamorphose passe par le cocon. T'es dans le cocon. C'est normal.","Bloquée ? C'est une phase du processus, pas une erreur.","Le sphinx pose des énigmes. Parfois la réponse est dans la question."]
+  },
+  {
+    name:'Le Tardigrade',
+    draw:drawTardigrade,
+    greet:["J'ai survécu à cinq extinctions de masse. Tu peux écrire ce chapitre.","Me voilà. Microscopique, indestructible, dans ton camp.","Conditions difficiles ? J'ai survécu au vide spatial. Parle-moi de difficile.","Le tardigrade est prêt. Le manuscrit aussi, même s'il fait la gueule.","On repart. Ensemble. Comme d'habitude."],
+    disp:["J'ai survécu à l'irradiation. Toi tu peux pas résister à Instagram ? Sérieusement.","Distraction détectée. Le tardigrade désapprouve.","Les distractions sont le seul truc qui tue vraiment. Vécu.","Tu fais quoi là ? Le tardigrade voit tout à l'échelle microscopique.","Ce n'est pas de l'écriture. C'est de la cryptobiose mentale. Réveille-toi."],
+    pomEnd:["Session terminée. Même une chose microscopique a de l'impact. Note.","Fini. Le tardigrade comptabilise.","C'est bon. Pose-toi. Bois. Reviens.","Session close. Chaque mot écrit est une survivance.","Terminé. Note. Pause. Reprends."],
+    breakEnd:["Les tardigrades n'ont pas besoin de pauses. Mais toi si. C'est fini. Reprends.","Cryptobiose terminée. Retour à l'écriture active.","Pause consommée. Le tardigrade dit : go.","Fini de te réhydrater. Retour au boulot.","C'est l'heure, Birdy."],
+    motiv:["J'ai traversé des conditions impossibles pendant 500 millions d'ans. Rita sera finie en septembre. C'est rien.","Continue. Le tardigrade ne lâche jamais. Et il ne te lâchera pas.","Chaque session compte. Même la merdique du mardi soir.","Je suis là. Microscopique et loyal. On finit ça ensemble.","La résistance, c'est pas glamour. Mais c'est ce qui marche."],
+    wall:["500 millions d'ans de survie. Le secret ? On continue quand même.","Bloquée, c'est de la cryptobiose temporaire. Ça se réveille.","Le tardigrade dans le vide spatial : continue de fonctionner. Toi pareil."]
+  }
+];
+
+// ─── SVG DRAWERS ─────────────────────────────────────────────────────────────
+function drawCrow(){return`<svg width="100" height="100" viewBox="0 0 100 100" fill="none"><ellipse cx="50" cy="62" rx="22" ry="18" fill="#0d0d1a"/><path d="M30 58 Q18 48 14 55 Q18 58 30 60Z" fill="#1a1a2e" stroke="#4a4a6e" stroke-width="0.5"/><path d="M70 58 Q82 48 86 55 Q82 58 70 60Z" fill="#1a1a2e" stroke="#4a4a6e" stroke-width="0.5"/><circle cx="50" cy="35" r="14" fill="#12121f"/><ellipse cx="45" cy="33" rx="3" ry="3.5" fill="#c0b020"/><ellipse cx="55" cy="33" rx="3" ry="3.5" fill="#c0b020"/><circle cx="45" cy="33" r="1.5" fill="#0a0a10"/><circle cx="55" cy="33" r="1.5" fill="#0a0a10"/><circle cx="45.6" cy="32.4" r="0.5" fill="white"/><circle cx="55.6" cy="32.4" r="0.5" fill="white"/><path d="M47 40 L50 43 L53 40" fill="#8b6914" stroke="#8b6914" stroke-width="0.5"/><path d="M45 74 L42 85 L46 85 L48 76Z" fill="#1a1a2e"/><path d="M55 74 L58 85 L54 85 L52 76Z" fill="#1a1a2e"/></svg>`;}
+function drawFox(){return`<svg width="100" height="100" viewBox="0 0 100 100" fill="none"><ellipse cx="50" cy="64" rx="20" ry="16" fill="#2e1a0e"/><path d="M36 42 L30 22 L42 36Z" fill="#3d2010" stroke="#5a3218" stroke-width="1"/><path d="M64 42 L70 22 L58 36Z" fill="#3d2010" stroke="#5a3218" stroke-width="1"/><path d="M37 39 L32 24 L41 35Z" fill="#c0580a"/><path d="M63 39 L68 24 L59 35Z" fill="#c0580a"/><circle cx="50" cy="42" r="15" fill="#b04e08"/><ellipse cx="50" cy="46" rx="9" ry="7" fill="#f0d0a0"/><ellipse cx="44" cy="40" rx="3" ry="3.5" fill="#1a0a00"/><ellipse cx="56" cy="40" rx="3" ry="3.5" fill="#1a0a00"/><circle cx="44.5" cy="39.2" r="0.6" fill="white"/><circle cx="56.5" cy="39.2" r="0.6" fill="white"/><ellipse cx="50" cy="46" rx="3" ry="2" fill="#8b2020"/><path d="M47 46 Q50 49 53 46" stroke="#5a1010" stroke-width="0.8" fill="none"/><ellipse cx="50" cy="65" rx="20" ry="15" fill="#2a1808"/><path d="M42 72 L40 84 L44 84 L46 74Z" fill="#2a1808"/><path d="M58 72 L60 84 L56 84 L54 74Z" fill="#2a1808"/></svg>`;}
+function drawBat(){return`<svg width="100" height="100" viewBox="0 0 100 100" fill="none"><path d="M50 55 Q30 45 10 52 Q15 62 28 58 Q36 60 50 68Z" fill="#1e0a2e" stroke="#3e1a4e" stroke-width="0.8"/><path d="M50 55 Q70 45 90 52 Q85 62 72 58 Q64 60 50 68Z" fill="#1e0a2e" stroke="#3e1a4e" stroke-width="0.8"/><path d="M10 52 Q8 48 14 44 Q20 48 22 54Z" fill="#2a0e3e"/><path d="M90 52 Q92 48 86 44 Q80 48 78 54Z" fill="#2a0e3e"/><circle cx="50" cy="46" r="13" fill="#12061e"/><path d="M44 40 L46 34 L48 40Z" fill="#2a0e3e" stroke="#3e1a4e" stroke-width="0.5"/><path d="M56 40 L54 34 L52 40Z" fill="#2a0e3e" stroke="#3e1a4e" stroke-width="0.5"/><ellipse cx="45" cy="44" rx="3.5" ry="3" fill="#c00820"/><ellipse cx="55" cy="44" rx="3.5" ry="3" fill="#c00820"/><circle cx="45" cy="44" r="1.5" fill="#0a0010"/><circle cx="55" cy="44" r="1.5" fill="#0a0010"/><circle cx="45.5" cy="43.4" r="0.5" fill="white"/><circle cx="55.5" cy="43.4" r="0.5" fill="white"/><path d="M45 68 L43 78 L47 78 L49 70Z" fill="#1e0a2e"/><path d="M55 68 L57 78 L53 78 L51 70Z" fill="#1e0a2e"/></svg>`;}
+function drawSphinx(){return`<svg width="100" height="100" viewBox="0 0 100 100" fill="none"><path d="M50 70 L20 52 Q16 48 20 44 Q28 48 36 44 Q42 40 50 42 Q58 40 64 44 Q72 48 80 44 Q84 48 80 52Z" fill="#1a0e2e" stroke="#4a2a5e" stroke-width="0.8"/><ellipse cx="50" cy="55" rx="14" ry="10" fill="none" stroke="#8b6020" stroke-width="1.5"/><circle cx="44" cy="52" r="4" fill="#1a0820" stroke="#c08820" stroke-width="0.8"/><circle cx="56" cy="52" r="4" fill="#1a0820" stroke="#c08820" stroke-width="0.8"/><circle cx="50" cy="36" r="12" fill="#12081e"/><ellipse cx="45.5" cy="34" rx="3" ry="3.5" fill="#c08820"/><ellipse cx="54.5" cy="34" rx="3" ry="3.5" fill="#c08820"/><circle cx="45.5" cy="34" r="1.5" fill="#0a0412"/><circle cx="54.5" cy="34" r="1.5" fill="#0a0412"/><circle cx="46" cy="33.4" r="0.5" fill="white"/><circle cx="55" cy="33.4" r="0.5" fill="white"/><path d="M47 41 L50 44 L53 41" fill="#6a2a0e" stroke="#6a2a0e" stroke-width="0.5"/><path d="M44 74 L42 84 L46 84 L48 76Z" fill="#1a0e2e"/><path d="M56 74 L58 84 L54 84 L52 76Z" fill="#1a0e2e"/></svg>`;}
+function drawTardigrade(){return`<svg width="100" height="100" viewBox="0 0 100 100" fill="none"><ellipse cx="50" cy="52" rx="28" ry="20" fill="#0a1a28"/><path d="M30 58 L22 66 Q20 70 24 70 Q26 68 30 64Z" fill="#0e1e2e" stroke="#2a4a5e" stroke-width="0.8"/><path d="M38 62 L34 72 Q33 76 37 75 Q38 72 40 66Z" fill="#0e1e2e" stroke="#2a4a5e" stroke-width="0.8"/><path d="M50 64 L50 76 Q50 80 54 78 Q53 74 52 68Z" fill="#0e1e2e" stroke="#2a4a5e" stroke-width="0.8"/><path d="M62 62 L66 72 Q67 76 63 75 Q62 72 60 66Z" fill="#0e1e2e" stroke="#2a4a5e" stroke-width="0.8"/><path d="M70 58 L78 66 Q80 70 76 70 Q74 68 70 64Z" fill="#0e1e2e" stroke="#2a4a5e" stroke-width="0.8"/><path d="M34 44 L28 36 Q26 32 30 33 Q32 36 36 40Z" fill="#0e1e2e" stroke="#2a4a5e" stroke-width="0.8"/><path d="M66 44 L72 36 Q74 32 70 33 Q68 36 64 40Z" fill="#0e1e2e" stroke="#2a4a5e" stroke-width="0.8"/><circle cx="38" cy="48" r="3" fill="#2a8a4e"/><circle cx="50" cy="46" r="3" fill="#2a8a4e"/><circle cx="62" cy="48" r="3" fill="#2a8a4e"/><circle cx="38.5" cy="47.4" r="1" fill="#0a0a10"/><circle cx="50.5" cy="45.4" r="1" fill="#0a0a10"/><circle cx="62.5" cy="47.4" r="1" fill="#0a0a10"/></svg>`;}
+
+// ─── TIMER ────────────────────────────────────────────────────────────────────
+let timerSec=25*60,timerRunning=false,timerIsBreak=false,pomsDone=0;
+let timerInterval=null,dispInterval=null;
+const CIRC=2*Math.PI*65;
+
+function getWork(){return parseInt(document.getElementById('workMin').value)||25;}
+function getBreak(){return parseInt(document.getElementById('breakMin').value)||5;}
+function updateTimerSettings(){if(!timerRunning){timerSec=(timerIsBreak?getBreak():getWork())*60;renderTimer();}}
+
+function toggleTimer(){timerRunning?pauseTimer():startTimer();}
+
+function startTimer(){
+  const ws=document.getElementById('wordsStart').value;
+  if(!ws&&!timerIsBreak){showAlert('Note le compte de mots de départ avant de commencer. C\'est le deal.');}
+  timerRunning=true;
+  document.getElementById('timerBtn').textContent='⏸ Pause';
+  document.getElementById('familiarAnim').classList.add('active');
+  timerInterval=setInterval(tickTimer,1000);
+  if(!timerIsBreak){
+    dispInterval=setInterval(()=>{
+      if(S.mode==='recherche')return;
+      const msg=pick(FAM[S.familiar].disp);
+      speak(msg);showAlert(msg);
+    },9*60*1000+Math.random()*4*60*1000);
+  }
+  speak(pick(FAM[S.familiar].greet));
+}
+
+function pauseTimer(){
+  timerRunning=false;clearInterval(timerInterval);clearInterval(dispInterval);
+  document.getElementById('timerBtn').textContent='▶ Reprendre';
+  document.getElementById('familiarAnim').classList.remove('active');
+}
+
+function resetTimer(){
+  clearInterval(timerInterval);clearInterval(dispInterval);
+  timerRunning=false;timerIsBreak=false;timerSec=getWork()*60;pomsDone=0;
+  document.getElementById('timerBtn').textContent='▶ Démarrer';
+  document.getElementById('timerPhaseLabel').textContent='travail';
+  document.getElementById('familiarAnim').classList.remove('active');
+  renderTimer();renderPomDots();
+}
+
+function tickTimer(){
+  timerSec--;
+  renderTimer();
+  if(timerSec<=0){
+    clearInterval(timerInterval);clearInterval(dispInterval);
+    timerRunning=false;
+    document.getElementById('familiarAnim').classList.remove('active');
+    if(!timerIsBreak){
+      pomsDone++;renderPomDots();
+      const msg=pick(FAM[S.familiar].pomEnd);
+      speak(msg);showAlert('🪶 '+msg);
+      timerIsBreak=true;timerSec=getBreak()*60;
+      document.getElementById('timerPhaseLabel').textContent='pause';
+      document.getElementById('timerBtn').textContent='▶ Pause';
+    } else {
+      const msg=pick(FAM[S.familiar].breakEnd);
+      speak(msg);showAlert(msg);
+      timerIsBreak=false;timerSec=getWork()*60;
+      document.getElementById('timerPhaseLabel').textContent='travail';
+      document.getElementById('timerBtn').textContent='▶ Démarrer';
+    }
+    renderTimer();
+  }
+}
+
+function renderTimer(){
+  const m=Math.floor(timerSec/60).toString().padStart(2,'0');
+  const s=(timerSec%60).toString().padStart(2,'0');
+  document.getElementById('timerDisplay').textContent=m+':'+s;
+  const total=(timerIsBreak?getBreak():getWork())*60;
+  const offset=CIRC*(timerSec/total);
+  const ring=document.getElementById('timerRing');
+  ring.style.strokeDasharray=CIRC;
+  ring.style.strokeDashoffset=offset;
+  ring.className=timerIsBreak?'ring-prog break-ring':'ring-prog';
+}
+
+function renderPomDots(){
+  const w=document.getElementById('pomodoroCount');
+  w.innerHTML='';
+  for(let i=0;i<4;i++){const d=document.createElement('div');d.className='pom-dot'+(i<pomsDone?' done':'');w.appendChild(d);}
+}
+
+// ─── PROJECT CHANGE ───────────────────────────────────────────────────────────
+function onProjectChange(){
+  const pid=document.getElementById('activeProject').value;
+  if(!pid){document.getElementById('projectGoalInfo').style.display='none';return;}
+  const p=S.projects.find(x=>x.id==pid);
+  if(!p){return;}
+  if(p.familiarIdx!==undefined&&p.familiarIdx!==''){
+    setFamiliar(parseInt(p.familiarIdx),null);
+  }
+  const totalWritten=S.sessions.filter(s=>s.project==pid).reduce((a,s)=>a+Math.max(0,s.wordsDelta||0),0)+(parseInt(p.startWords)||0);
+  const info=document.getElementById('projectGoalInfo');
+  if(p.goal){
+    const remaining=Math.max(0,p.goal-totalWritten);
+    const daysLeft=p.deadline?Math.ceil((new Date(p.deadline)-new Date())/86400000):null;
+    const wpd=daysLeft&&daysLeft>0?Math.ceil(remaining/daysLeft):null;
+    info.innerHTML=`<b style="color:var(--ivoire)">${p.name}</b><br>${totalWritten.toLocaleString()} / ${p.goal.toLocaleString()} mots${daysLeft!==null?' · '+daysLeft+' jours restants':''}${wpd?' · <span style="color:var(--or2)">'+wpd+' mots/jour</span>':''}<br><div style="height:2px;background:var(--gris);margin-top:6px"><div style="height:100%;background:var(--or);width:${Math.min(100,Math.round(totalWritten/p.goal*100))}%"></div></div>`;
+    info.style.display='block';
+  } else {info.style.display='none';}
+  saveState();
+}
+
+// ─── TAGS ─────────────────────────────────────────────────────────────────────
+function toggleSingleTag(key,val,el){
+  const group=el.closest('.tag-row');
+  group.querySelectorAll('.tag').forEach(t=>t.classList.remove('active'));
+  S[key]=S[key]===val?'':val;
+  if(S[key])el.classList.add('active');
+}
+
+let sessionCustomTags=[];
+function addCustomTag(){
+  const inp=document.getElementById('customTagInput');
+  const v=inp.value.trim();
+  if(!v)return;
+  if(!sessionCustomTags.includes(v))sessionCustomTags.push(v);
+  inp.value='';
+  renderCustomTags();
+}
+function removeCustomTag(v){sessionCustomTags=sessionCustomTags.filter(t=>t!==v);renderCustomTags();}
+function renderCustomTags(){
+  document.getElementById('customTagsDisplay').innerHTML=sessionCustomTags.map(t=>`<div class="custom-tag">${t}<button onclick="removeCustomTag('${t}')">✕</button></div>`).join('');
+}
+
+// ─── SESSION SAVE ─────────────────────────────────────────────────────────────
+function saveSession(){
+  const title=document.getElementById('logTitle').value.trim();
+  const entry=document.getElementById('logEntry').value.trim();
+  if(!title&&!entry){showAlert('Pas de titre, pas de billet. Écris au moins quelque chose.');return;}
+  const ws=parseInt(document.getElementById('logWordsStart').value)||0;
+  const we=parseInt(document.getElementById('logWordsEnd').value)||0;
+  const sess={
+    id:Date.now(),date:new Date().toISOString(),
+    project:document.getElementById('logProject').value,
+    title:title||'Session sans titre',
+    wordsStart:ws,wordsEnd:we,wordsDelta:we-ws,
+    timeMin:parseInt(document.getElementById('logTime').value)||0,
+    mood:S.logMood,
+    tags:[...sessionCustomTags],
+    entry:entry,
+    ideas:document.getElementById('logIdeas').value.trim(),
+    familiar:S.familiar
+  };
+  S.sessions.unshift(sess);
+  updateStreak();
+  updateTodayWords();
+  saveState();
+  clearLogForm();
+  renderHistory();
+  renderStats();
+  const fam=FAM[S.familiar];
+  const msg=sess.wordsDelta>600?pick(fam.motiv):sess.wordsDelta>0?'Session enregistrée. '+sess.wordsDelta+' mots. C\'est fait.':'Session enregistrée. Même sans mots, t\'étais là. Ça compte.';
+  speak(msg);
+  showAlert('Session sauvegardée'+(sess.wordsDelta>0?' — +'+sess.wordsDelta+' mots':'')+'. Kraaa.');
+  showPanel('history');
+}
+
+function clearLogForm(){
+  ['logTitle','logWordsStart','logWordsEnd','logTime','logEntry','logIdeas'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('wordsCalc').textContent='—';
+  S.logMood='';sessionCustomTags=[];
+  document.querySelectorAll('#logMoodRow .tag').forEach(t=>t.classList.remove('active'));
+  renderCustomTags();
+}
+
+function calcWords(){
+  const s=parseInt(document.getElementById('logWordsStart').value)||0;
+  const e=parseInt(document.getElementById('logWordsEnd').value)||0;
+  const d=e-s;
+  document.getElementById('wordsCalc').textContent=d>0?'+'+d:d===0?'—':d;
+}
+
+// ─── PROJECTS ─────────────────────────────────────────────────────────────────
+function addProject(){
+  const name=document.getElementById('newProjectName').value.trim();
+  if(!name){showAlert('Un projet sans nom c\'est un projet sans avenir.');return;}
+  S.projects.push({
+    id:Date.now(),name,
+    goal:parseInt(document.getElementById('newProjectGoal').value)||0,
+    deadline:document.getElementById('newProjectDeadline').value,
+    familiarIdx:document.getElementById('newProjectFamiliar').value,
+    startWords:parseInt(document.getElementById('newProjectStartWords').value)||0,
+    created:new Date().toISOString()
+  });
+  saveState();renderProjects();renderProjectSelects();
+  ['newProjectName','newProjectGoal','newProjectStartWords'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('newProjectDeadline').value='';
+  document.getElementById('newProjectFamiliar').value='';
+}
+
+function deleteProject(id){
+  if(!confirm('Supprimer ce projet ? Les sessions associées restent dans l\'historique.'))return;
+  S.projects=S.projects.filter(p=>p.id!==id);
+  saveState();renderProjects();renderProjectSelects();
+}
+
+function renderProjects(){
+  const list=document.getElementById('projectList');
+  if(!S.projects.length){list.innerHTML='<div style="color:var(--gris3);font-family:\'Space Mono\',monospace;font-size:10px">Aucun projet. Crée-en un.</div>';return;}
+  list.innerHTML=S.projects.map(p=>{
+    const sessions=S.sessions.filter(s=>s.project==p.id);
+    const written=sessions.reduce((a,s)=>a+Math.max(0,s.wordsDelta||0),0)+(parseInt(p.startWords)||0);
+    const pct=p.goal?Math.min(100,Math.round(written/p.goal*100)):0;
+    const daysLeft=p.deadline?Math.ceil((new Date(p.deadline)-new Date())/86400000):null;
+    const wpd=daysLeft&&daysLeft>0&&p.goal?Math.ceil(Math.max(0,p.goal-written)/daysLeft):null;
+    const famName=p.familiarIdx!==''&&p.familiarIdx!==undefined?FAM[parseInt(p.familiarIdx)]?.name:'';
+    return`<div class="project-row">
+      <div class="project-info">
+        <div class="project-row-name">${p.name}${famName?`<span class="familiar-badge">${famName}</span>`:''}</div>
+        <div class="project-row-meta">${written.toLocaleString()} mots${p.goal?' / '+p.goal.toLocaleString()+' objectif · '+pct+'%':''}${daysLeft!==null?' · '+daysLeft+' jours':''}${wpd?' · '+wpd+' mots/jour nécessaires':''}</div>
+        ${p.goal?`<div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>`:''}
+      </div>
+      <button class="btn" onclick="deleteProject(${p.id})">✕</button>
+    </div>`;
+  }).join('');
+}
+
+function renderProjectSelects(){
+  const opts='<option value="">— Aucun projet —</option>'+S.projects.map(p=>`<option value="${p.id}">${p.name}</option>`).join('');
+  document.getElementById('activeProject').innerHTML=opts;
+  document.getElementById('logProject').innerHTML=opts;
+}
+
+// ─── HISTORY ─────────────────────────────────────────────────────────────────
+let historyFilter='all',historySearch='';
+
+function renderHistory(){
+  const filters=document.getElementById('historyFilters');
+  const existing=filters.querySelector('.search-box');
+  filters.innerHTML='<input type="text" class="search-box" placeholder="Rechercher..." oninput="searchHistory(this.value)">';
+  filters.innerHTML+=`<button class="btn ${historyFilter==='all'?'active':''}" onclick="filterHistory('all',this)">Tout</button>`;
+  S.projects.forEach(p=>{filters.innerHTML+=`<button class="btn ${historyFilter==p.id?'active':''}" onclick="filterHistory(${p.id},this)">${p.name}</button>`;});
+  renderHistoryList();
+}
+
+function filterHistory(f,btn){
+  historyFilter=f;
+  document.querySelectorAll('#historyFilters .btn').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  renderHistoryList();
+}
+
+function searchHistory(v){historySearch=v.toLowerCase();renderHistoryList();}
+
+function renderHistoryList(){
+  const list=document.getElementById('historyList');
+  let sessions=historyFilter==='all'?S.sessions:S.sessions.filter(s=>s.project==historyFilter);
+  if(historySearch)sessions=sessions.filter(s=>(s.title+s.entry+s.ideas+(s.tags||[]).join(' ')).toLowerCase().includes(historySearch));
+  if(!sessions.length){list.innerHTML='<div style="color:var(--gris3);font-family:\'Space Mono\',monospace;font-size:10px;padding:20px 0">Aucune session trouvée.</div>';return;}
+  list.innerHTML=sessions.map(s=>{
+    const d=new Date(s.date);
+    const proj=S.projects.find(p=>p.id==s.project);
+    const tags=(s.tags||[]).map(t=>`<span class="custom-tag" style="cursor:default">${t}</span>`).join('');
+    return`<div class="hcard" onclick="openSession(${s.id})">
+      <div class="hcard-header">
+        <div class="hcard-title">${s.title}</div>
+        <div class="hcard-meta">${d.toLocaleDateString('fr-FR')}<br>${d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}${proj?'<br>'+proj.name:''}</div>
+      </div>
+      ${s.entry?`<div class="hcard-body">${s.entry}</div>`:''}
+      <div class="hcard-stats">
+        ${s.wordsDelta?`<div class="stat-pill"><span>${s.wordsDelta>0?'+'+s.wordsDelta:s.wordsDelta}</span> mots</div>`:''}
+        ${s.timeMin?`<div class="stat-pill"><span>${s.timeMin}</span> min</div>`:''}
+        ${s.mood?`<div class="stat-pill">${s.mood}</div>`:''}
+        ${tags}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openSession(id){
+  const s=S.sessions.find(x=>x.id===id);if(!s)return;
+  const d=new Date(s.date);
+  const proj=S.projects.find(p=>p.id==s.project);
+  document.getElementById('modalTitle').textContent=s.title;
+  document.getElementById('modalBody').innerHTML=`
+    <div class="session-detail-stats">
+      <div class="stat-card"><div class="stat-big">${s.wordsDelta>0?'+'+s.wordsDelta:s.wordsDelta||'—'}</div><div class="stat-desc">MOTS ÉCRITS</div></div>
+      <div class="stat-card"><div class="stat-big">${s.timeMin||'—'}</div><div class="stat-desc">MINUTES</div></div>
+      <div class="stat-card"><div class="stat-big" style="font-size:14px">${s.mood||'—'}</div><div class="stat-desc">HUMEUR FIN</div></div>
+    </div>
+    <div style="font-family:'Space Mono',monospace;font-size:9px;color:var(--gris3);margin-bottom:16px;letter-spacing:1px">${d.toLocaleDateString('fr-FR',{weekday:'long',year:'numeric',month:'long',day:'numeric'})} · ${d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}${proj?' · '+proj.name:''}</div>
+    ${(s.tags||[]).length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px">${s.tags.map(t=>`<span class="custom-tag" style="cursor:default">${t}</span>`).join('')}</div>`:''}
+    ${s.entry?`<div style="font-size:16px;line-height:1.8;margin-bottom:20px;color:var(--ivoire)">${s.entry.replace(/\n/g,'<br>')}</div>`:''}
+    ${s.ideas?`<div style="margin-top:20px;padding-top:20px;border-top:1px solid var(--gris)"><div style="font-family:'Space Mono',monospace;font-size:9px;color:var(--gris3);letter-spacing:2px;margin-bottom:8px">IDÉES EN VRAC</div><div style="font-size:14px;line-height:1.7;color:var(--ivoire2)">${s.ideas.replace(/\n/g,'<br>')}</div></div>`:''}
+    <div style="margin-top:24px;display:flex;gap:10px">
+      <button class="btn" onclick="editSessionModal(${s.id})">Modifier</button>
+      <button class="btn" style="border-color:var(--rouge);color:var(--rouge)" onclick="deleteSession(${s.id})">Supprimer</button>
+    </div>`;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function deleteSession(id){
+  if(!confirm('Supprimer cette session ?'))return;
+  S.sessions=S.sessions.filter(s=>s.id!==id);
+  saveState();renderHistory();renderStats();updateTodayWords();
+  document.getElementById('modalOverlay').classList.remove('open');
+}
+
+function editSessionModal(id){
+  const s=S.sessions.find(x=>x.id===id);if(!s)return;
+  document.getElementById('modalOverlay').classList.remove('open');
+  showPanel('log');
+  document.getElementById('logTitle').value=s.title;
+  document.getElementById('logWordsStart').value=s.wordsStart||0;
+  document.getElementById('logWordsEnd').value=s.wordsEnd||0;
+  document.getElementById('logTime').value=s.timeMin||0;
+  document.getElementById('logEntry').value=s.entry||'';
+  document.getElementById('logIdeas').value=s.ideas||'';
+  const proj=document.getElementById('logProject');
+  if(s.project)proj.value=s.project;
+  sessionCustomTags=[...(s.tags||[])];
+  renderCustomTags();calcWords();
+  S.sessions=S.sessions.filter(x=>x.id!==id);
+  showAlert('Session chargée dans le formulaire. Modifie et sauvegarde.');
+}
+
+// ─── STATS ────────────────────────────────────────────────────────────────────
+function renderStats(){
+  const ss=S.sessions;
+  const totalW=ss.reduce((a,s)=>a+Math.max(0,s.wordsDelta||0),0);
+  const totalT=ss.reduce((a,s)=>a+(s.timeMin||0),0);
+  const avg=ss.length?Math.round(totalW/ss.length):0;
+  const best=ss.reduce((b,s)=>(!b||s.wordsDelta>b.wordsDelta)?s:b,null);
+  const today=new Date().toDateString();
+  const todayW=ss.filter(s=>new Date(s.date).toDateString()===today).reduce((a,s)=>a+Math.max(0,s.wordsDelta||0),0);
+  const wpm=totalT?Math.round(totalW/(totalT/60)):0;
+
+  document.getElementById('statsGrid').innerHTML=`
+    <div class="stat-card"><div class="stat-big">${totalW.toLocaleString()}</div><div class="stat-desc">MOTS AU TOTAL</div></div>
+    <div class="stat-card"><div class="stat-big">${ss.length}</div><div class="stat-desc">SESSIONS</div></div>
+    <div class="stat-card"><div class="stat-big">${Math.round(totalT/60*10)/10}h</div><div class="stat-desc">HEURES DE TRAVAIL</div></div>
+    <div class="stat-card"><div class="stat-big">${avg}</div><div class="stat-desc">MOTS / SESSION</div></div>
+    <div class="stat-card"><div class="stat-big">${wpm}</div><div class="stat-desc">MOTS / HEURE</div></div>
+    <div class="stat-card"><div class="stat-big">${S.streak}</div><div class="stat-desc">JOURS CONSÉCUTIFS</div></div>`;
+
+  renderWeeklyChart(ss);
+  renderHourChart(ss);
+  renderPatterns(ss);
+  renderMoodCorr(ss);
+}
+
+function renderWeeklyChart(ss){
+  const wrap=document.getElementById('weeklyChart');
+  const chart=document.getElementById('barChart');
+  if(ss.length<2){wrap.style.display='none';return;}
+  wrap.style.display='block';
+  const weeks={};
+  ss.forEach(s=>{
+    const d=new Date(s.date);
+    const mon=new Date(d);mon.setDate(d.getDate()-d.getDay()+1);
+    const k=mon.toISOString().slice(0,10);
+    weeks[k]=(weeks[k]||0)+Math.max(0,s.wordsDelta||0);
+  });
+  const keys=Object.keys(weeks).sort().slice(-8);
+  const vals=keys.map(k=>weeks[k]);
+  const max=Math.max(...vals,1);
+  chart.innerHTML=keys.map((k,i)=>{
+    const h=Math.round((vals[i]/max)*100);
+    const label=new Date(k).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'});
+    return`<div class="bar-col"><div class="bar-val">${vals[i]}</div><div class="bar" style="height:${h}px"></div><div class="bar-label">${label}</div></div>`;
+  }).join('');
+}
+
+function renderHourChart(ss){
+  const wrap=document.getElementById('hourChart');
+  const chart=document.getElementById('hourBarChart');
+  if(ss.length<5){wrap.style.display='none';return;}
+  wrap.style.display='block';
+  const hours=Array(24).fill(0);
+  const counts=Array(24).fill(0);
+  ss.forEach(s=>{
+    const h=new Date(s.date).getHours();
+    hours[h]+=Math.max(0,s.wordsDelta||0);
+    counts[h]++;
+  });
+  const avg=hours.map((w,i)=>counts[i]?Math.round(w/counts[i]):0);
+  const active=avg.map((v,i)=>({h:i,v})).filter(x=>x.v>0);
+  if(!active.length){wrap.style.display='none';return;}
+  const max=Math.max(...active.map(x=>x.v),1);
+  chart.innerHTML=active.map(({h,v})=>{
+    const ht=Math.round((v/max)*100);
+    return`<div class="bar-col"><div class="bar-val">${v}</div><div class="bar" style="height:${ht}px;background:var(--bleu2)"></div><div class="bar-label">${h}h</div></div>`;
+  }).join('');
+}
+
+function renderPatterns(ss){
+  const sec=document.getElementById('patternsSection');
+  if(ss.length<4){sec.innerHTML='';return;}
+  const days=['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
+  const dayW=Array(7).fill(0),dayC=Array(7).fill(0);
+  ss.forEach(s=>{const d=new Date(s.date).getDay();dayW[d]+=Math.max(0,s.wordsDelta||0);dayC[d]++;});
+  const dayAvg=dayW.map((w,i)=>dayC[i]?Math.round(w/dayC[i]):0);
+  const bestDay=dayAvg.indexOf(Math.max(...dayAvg));
+  const worstDay=dayAvg.map((v,i)=>({v,i})).filter(x=>x.v>0).reduce((b,x)=>x.v<b.v?x:b,{v:Infinity,i:-1}).i;
+
+  const moodW={};const moodC={};
+  ss.filter(s=>s.mood).forEach(s=>{
+    moodW[s.mood]=(moodW[s.mood]||0)+Math.max(0,s.wordsDelta||0);
+    moodC[s.mood]=(moodC[s.mood]||0)+1;
+  });
+  const moodAvg=Object.keys(moodW).map(m=>({m,avg:Math.round(moodW[m]/moodC[m])})).sort((a,b)=>b.avg-a.avg);
+  const bestMood=moodAvg[0];
+  const worstMood=moodAvg[moodAvg.length-1];
+
+  let insight1='',insight2='',insight3='';
+  if(bestDay>=0&&dayAvg[bestDay]>0)insight1=`<div class="insight-card"><div class="insight-label">JOUR LE PLUS PRODUCTIF</div><div class="insight-text">Le <b>${days[bestDay]}</b> — ${dayAvg[bestDay]} mots en moyenne. ${bestDay===worstDay?'Données insuffisantes.':'C\'est là que tu écris le mieux. Exploite ça.'}</div></div>`;
+  if(bestMood)insight2=`<div class="insight-card"><div class="insight-label">HUMEUR LA PLUS PRODUCTIVE</div><div class="insight-text">Quand tu te sens <b>${bestMood.m}</b> — ${bestMood.avg} mots en moyenne.${worstMood&&worstMood.m!==bestMood.m?' Quand tu te sens <b>'+worstMood.m+'</b> : '+worstMood.avg+' mots. La corrélation humeur/productivité est rarement celle qu\'on croit.':''}</div></div>`;
+
+  const avgTime=ss.filter(s=>s.timeMin>0).reduce((a,s,_,arr)=>a+s.timeMin/arr.length,0);
+  if(avgTime>0)insight3=`<div class="insight-card"><div class="insight-label">DURÉE MOYENNE DE SESSION</div><div class="insight-text">${Math.round(avgTime)} minutes. ${avgTime>90?'Tu travailles longtemps. Vérifie si la qualité tient sur la durée.':avgTime<30?'Sessions courtes. Peut-être trop courtes pour entrer vraiment dans le texte.':'Rythme correct.'}</div></div>`;
+
+  sec.innerHTML=`<div style="font-family:'Space Mono',monospace;font-size:9px;color:var(--gris3);letter-spacing:2px;text-transform:uppercase;margin-bottom:14px;margin-top:8px">Patterns détectés</div>${insight1}${insight2}${insight3}`;
+}
+
+function renderMoodCorr(ss){
+  const sec=document.getElementById('moodCorrSection');
+  const withMood=ss.filter(s=>s.mood&&s.wordsDelta!==undefined);
+  if(withMood.length<3){sec.innerHTML='';return;}
+  const map={};withMood.forEach(s=>{if(!map[s.mood])map[s.mood]={sum:0,n:0};map[s.mood].sum+=Math.max(0,s.wordsDelta||0);map[s.mood].n++;});
+  const rows=Object.entries(map).map(([m,d])=>({mood:m,avg:Math.round(d.sum/d.n),count:d.n})).sort((a,b)=>b.avg-a.avg);
+  sec.innerHTML=`<div style="font-family:'Space Mono',monospace;font-size:9px;color:var(--gris3);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;margin-top:20px">Corrélation humeur / mots</div><div class="chart-wrap"><table class="corr-table"><thead><tr><th>Humeur de fin</th><th>Sessions</th><th>Mots / session</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.mood}</td><td>${r.count}</td><td>${r.avg}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
+// ─── WALL MODE ────────────────────────────────────────────────────────────────
+const WALL_TRIGGERS={
+  character:[
+    {label:"Ta protagoniste",text:"Qu'est-ce que ton personnage principal voudrait dire à l'autrice en ce moment — si elle pouvait lui parler directement ?"},
+    {label:"L'antagoniste",text:"Réécris la scène du point de vue de celui qui s'oppose. Juste deux paragraphes. Sans chercher à bien faire."},
+    {label:"Le secret",text:"Qu'est-ce que ton personnage cache — à toi, l'autrice — pas aux autres personnages ?"},
+    {label:"Avant l'histoire",text:"Écris une scène qui se passe cinq ans avant le début de ton histoire. Ça n'ira nulle part. C'est le but."},
+    {label:"La voix",text:"Ouvre un document vide. Tape le prénom de ton personnage. Laisse-le parler. Ne relis pas avant d'avoir écrit dix lignes."}
+  ],
+  scene:[
+    {label:"Le décor",text:"Décris l'endroit où se passe ta scène bloquée — mais du point de vue d'un objet dans la pièce."},
+    {label:"Le dialogue",text:"Prends ta scène bloquée. Enlève tout sauf le dialogue. Est-ce que ça tient encore debout ?"},
+    {label:"Le milieu",text:"Commence la scène au milieu. Pas au début. In medias res. Tu rempliras les bords après."},
+    {label:"La tension",text:"Qu'est-ce que chaque personnage dans cette scène veut que les autres ne sachent pas ?"},
+    {label:"Le temps",text:"Ralentis. Prends dix minutes dans ta scène et étire-les sur une page entière."}
+  ],
+  world:[
+    {label:"La règle",text:"Quelle est la règle de ton univers que tu n'as jamais explicitée — même à toi-même ?"},
+    {label:"L'endroit",text:"Décris un lieu de ton univers que personne ne visitera jamais dans l'histoire."},
+    {label:"L'histoire",text:"Qu'est-ce qui s'est passé cent ans avant ton histoire, dans ton univers ?"},
+    {label:"Le détail",text:"Quel objet banal de ton univers fonctionne différemment que dans le monde réel ?"},
+    {label:"Le quotidien",text:"Comment ton personnage principal passe-t-il un mardi ordinaire — dans un monde ordinaire pour lui ?"}
+  ],
+  random:[
+    {label:"La lettre",text:"Écris une lettre que ton personnage n'enverra jamais."},
+    {label:"La liste",text:"Ton personnage fait une liste de courses. Qu'est-ce qu'il y a dessus ?"},
+    {label:"Le mensonge",text:"Ton personnage ment. Écris le mensonge, puis la vérité, puis pourquoi il ment."},
+    {label:"Le rêve",text:"Ton personnage fait un cauchemar. Écris-le en cent mots."},
+    {label:"La fin",text:"Écris la dernière ligne de ton livre. Juste celle-là. Sans contexte."},
+    {label:"Le contraire",text:"Prends ta scène bloquée. Écris exactement le contraire de ce qui devrait se passer."}
+  ]
+};
+
+function generateWallTriggers(type){
+  const triggers=WALL_TRIGGERS[type]||WALL_TRIGGERS.random;
+  const shuffled=[...triggers].sort(()=>Math.random()-.5).slice(0,3);
+  const fam=FAM[S.familiar];
+  document.getElementById('wallTriggers').innerHTML=
+    `<div style="font-size:13px;color:var(--or2);font-family:'Space Mono',monospace;margin-bottom:14px;font-style:italic">"${pick(fam.wall)}"</div>`+
+    shuffled.map(t=>`<div class="wall-trigger">
+      <div class="wall-trigger-label">${t.label.toUpperCase()}</div>
+      <div class="wall-trigger-text">${t.text}</div>
+    </div>`).join('');
+}
+
+async function generateWallTriggersAI(){
+  const projectContext=S.projects.map(p=>`${p.name}`).join(', ');
+  const recentTitles=S.sessions.slice(0,5).map(s=>s.title).join(', ');
+  const btn=document.querySelector('.btn.ai[onclick="generateWallTriggersAI()"]');
+  btn.disabled=true;btn.textContent='✦ Génération...';
+  document.getElementById('wallTriggers').innerHTML=`<div class="ai-loading">Le familier réfléchit<span class="typing-dot">.</span><span class="typing-dot">.</span><span class="typing-dot">.</span></div>`;
+  try{
+    const fam=FAM[S.familiar];
+    const prompt=`Tu es ${fam.name}, le familier d'une autrice qui s'appelle Birdy. Tu as sa personnalité : familier, vulgaire, direct, loyal, des jeux de mots, des références pop culture pour une femme de 42 ans, un registre comme Five Hargreeves — soutenu mais avec des putains et des connards.
+
+Birdy est bloquée dans son écriture. Ses projets : ${projectContext||'non précisés'}. Ses dernières sessions : ${recentTitles||'aucune'}.
+
+Génère exactement 3 amorces d'écriture personnalisées pour elle. Pas des conseils généraux — des déclencheurs concrets liés à ce qu'elle écrit. Format JSON strict :
+[{"label":"titre court","text":"amorce concrète en 1-2 phrases"}]
+Réponds UNIQUEMENT avec le JSON, rien d'autre.`;
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:getApiHeaders(),body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:prompt}]})});
+    const data=await r.json();
+    const txt=data.content.filter(c=>c.type==='text').map(c=>c.text).join('');
+    const clean=txt.replace(/```json|```/g,'').trim();
+    const triggers=JSON.parse(clean);
+    document.getElementById('wallTriggers').innerHTML=
+      `<div style="font-size:13px;color:var(--bleu2);font-family:'Space Mono',monospace;margin-bottom:14px;font-style:italic">✦ Généré pour toi par le familier</div>`+
+      triggers.map(t=>`<div class="wall-trigger">
+        <div class="wall-trigger-label">${t.label.toUpperCase()}</div>
+        <div class="wall-trigger-text">${t.text}</div>
+      </div>`).join('');
+  }catch(e){
+    document.getElementById('wallTriggers').innerHTML=`<div style="color:var(--rouge2);font-family:'Space Mono',monospace;font-size:11px">Erreur de connexion. Utilise les amorces manuelles.</div>`;
+  }
+  btn.disabled=false;btn.textContent='✦ IA — basé sur mes projets';
+}
+
+// ─── AI ANALYSIS ─────────────────────────────────────────────────────────────
+async function runAIAnalysis(type){
+  const section=document.getElementById('aiSection');
+  const title=document.getElementById('aiSectionTitle');
+  const resp=document.getElementById('aiResponse');
+  section.style.display='block';
+  resp.innerHTML='<div class="ai-loading">Le familier lit tes sessions<span class="typing-dot">.</span><span class="typing-dot">.</span><span class="typing-dot">.</span></div>';
+
+  const labels={week:'Bilan cette semaine',month:'Bilan ce mois',patterns:'Patterns d\'écriture',project:'État des projets',blocks:'Blocages récurrents',custom:'Question libre'};
+  title.textContent=(labels[type]||'Analyse').toUpperCase();
+
+  const now=new Date();
+  let sessions=S.sessions;
+  if(type==='week') sessions=S.sessions.filter(s=>new Date(s.date)>new Date(now-7*86400000));
+  if(type==='month') sessions=S.sessions.filter(s=>new Date(s.date)>new Date(now-30*86400000));
+
+  const sessionData=sessions.slice(0,30).map(s=>{
+    const d=new Date(s.date);
+    return `- ${d.toLocaleDateString('fr-FR')} ${d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} | Projet: ${S.projects.find(p=>p.id==s.project)?.name||'aucun'} | +${s.wordsDelta||0} mots | ${s.timeMin||0}min | humeur: ${s.mood||'nr'} | titre: "${s.title}"${s.entry?' | extrait: "'+s.entry.slice(0,80)+'"':''}`;
+  }).join('\n');
+
+  const projectData=S.projects.map(p=>{
+    const written=S.sessions.filter(s=>s.project==p.id).reduce((a,s)=>a+Math.max(0,s.wordsDelta||0),0)+(parseInt(p.startWords)||0);
+    const daysLeft=p.deadline?Math.ceil((new Date(p.deadline)-new Date())/86400000):null;
+    return `- ${p.name}: ${written}/${p.goal||'?'} mots${daysLeft!==null?' · '+daysLeft+' jours restants':''}`;
+  }).join('\n');
+
+  const totalWords=S.sessions.reduce((a,s)=>a+Math.max(0,s.wordsDelta||0),0);
+  const fam=FAM[S.familiar];
+
+  const prompts={
+    week:`Analyse ces ${sessions.length} sessions de la semaine et donne un bilan honnête et brutal.`,
+    month:`Analyse ces ${sessions.length} sessions du mois. Qu'est-ce qui se passe vraiment dans ce travail d'écriture ?`,
+    patterns:`Analyse toutes les données et identifie les vraies patterns : jours productifs, heures, corrélations humeur/mots, durées optimales. Sois précis et factuel.`,
+    project:`Analyse l'état de chaque projet. Birdy va-t-elle tenir ses deadlines ? Dis-lui la vérité.`,
+    blocks:`Identifie les blocages récurrents à partir des titres de sessions, des humeurs et des contenus. Qu'est-ce qui revient ?`,
+    custom:document.getElementById('aiQuestion').value||'Donne un bilan général de mon écriture.'
+  };
+
+  const customQuestion=type==='custom'?document.getElementById('aiQuestion').value:'';
+
+  const sysPrompt=`Tu es ${fam.name}, le familier d'une autrice qui s'appelle Birdy. Personnalité : familier, vulgaire, direct, loyal, jeux de mots, références pop culture pour une femme de 42 ans, registre Five Hargreeves de Umbrella Academy — soutenu mais avec des putains et des connards. Tu la tutoies. Tu es brutal mais tu es dans son camp — tu ne la lâches pas. Tu n'es jamais faussement encourageant. Tu dis ce que tu vois dans les données.`;
+
+  const userPrompt=`Voici les données d'écriture de Birdy.
+
+SESSIONS (${sessions.length} sessions analysées) :
+${sessionData||'Aucune session pour cette période.'}
+
+PROJETS :
+${projectData||'Aucun projet.'}
+
+STATISTIQUES GLOBALES :
+- Total : ${totalWords.toLocaleString()} mots écrits
+- ${S.sessions.length} sessions au total
+- Streak : ${S.streak} jours consécutifs
+
+DEMANDE : ${prompts[type]||customQuestion}
+
+Réponds en français, en 200-400 mots, avec ta voix de familier. Pas de listes à puces. Pas de titres. Du texte continu, comme si tu lui parlais.`;
+
+  try{
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:getApiHeaders(),body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,system:sysPrompt,messages:[{role:'user',content:userPrompt}]})});
+    const data=await r.json();
+    const txt=data.content.filter(c=>c.type==='text').map(c=>c.text).join('');
+    resp.textContent=txt;
+    speak(txt.slice(0,120)+'...');
+  }catch(e){
+    resp.innerHTML=`<span style="color:var(--rouge2)">Connexion à l'IA impossible. Vérifie que tu es dans l'artifact Claude.</span>`;
+  }
+}
+
+// ─── STREAK & TODAY ───────────────────────────────────────────────────────────
+function updateStreak(){
+  const today=new Date().toDateString();
+  if(S.lastSessionDate===today)return;
+  const yesterday=new Date(Date.now()-86400000).toDateString();
+  S.streak=S.lastSessionDate===yesterday?(S.streak||0)+1:1;
+  S.bestStreak=Math.max(S.streak,S.bestStreak||0);
+  S.lastSessionDate=today;
+  document.getElementById('streakNumber').textContent=S.streak;
+}
+
+function updateTodayWords(){
+  const today=new Date().toDateString();
+  const w=S.sessions.filter(s=>new Date(s.date).toDateString()===today).reduce((a,s)=>a+Math.max(0,s.wordsDelta||0),0);
+  document.getElementById('todayWords').textContent=w;
+}
+
+// ─── FAMILIAR ─────────────────────────────────────────────────────────────────
+function setFamiliar(idx,e){
+  if(e)e.stopPropagation();
+  S.familiar=idx;
+  document.querySelectorAll('.fam-btn').forEach((b,i)=>b.classList.toggle('active',i===idx));
+  renderFamiliar();speak(pick(FAM[idx].greet));saveState();
+}
+function cycleFamiliar(){setFamiliar((S.familiar+1)%FAM.length,null);}
+function renderFamiliar(){
+  document.getElementById('familiarSvgWrap').innerHTML=FAM[S.familiar].draw();
+  document.getElementById('familiarNameLabel').textContent=FAM[S.familiar].name;
+}
+function speak(msg){
+  const b=document.getElementById('speechBubble');
+  b.style.opacity='0';
+  setTimeout(()=>{b.textContent=msg;b.style.opacity='1';},200);
+}
+function pick(arr){return arr[Math.floor(Math.random()*arr.length)];}
+
+// ─── PANELS ───────────────────────────────────────────────────────────────────
+const TITLES={timer:'Session',wall:'Mode mur',log:'Journal de session',history:'Historique',stats:'Statistiques',analysis:'Analyse IA',projects:'Projets'};
+function showPanel(name){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  document.getElementById('nav-'+name).classList.add('active');
+  document.getElementById('pageTitle').textContent=TITLES[name]||name;
+  if(name==='history')renderHistory();
+  if(name==='stats')renderStats();
+  if(name==='projects')renderProjects();
+  if(name==='wall')generateWallTriggers('random');
+}
+
+// ─── MODAL ────────────────────────────────────────────────────────────────────
+function closeModalClick(e){if(e.target===document.getElementById('modalOverlay'))document.getElementById('modalOverlay').classList.remove('open');}
+
+// ─── ALERT ────────────────────────────────────────────────────────────────────
+let alertTO;
+function showAlert(msg){
+  const b=document.getElementById('alertBox');
+  b.textContent=msg;b.classList.add('show');
+  clearTimeout(alertTO);alertTO=setTimeout(()=>b.classList.remove('show'),7000);
+}
+
+// ─── EXPORT / IMPORT ─────────────────────────────────────────────────────────
+function exportData(){
+  const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='familier-v2-'+new Date().toISOString().slice(0,10)+'.json';a.click();
+  URL.revokeObjectURL(url);
+
+  const rows=[['Date','Heure','Titre','Projet','Mots écrits','Début','Fin','Temps (min)','Humeur','Tags','Billet','Idées']];
+  S.sessions.forEach(s=>{
+    const d=new Date(s.date);const proj=S.projects.find(p=>p.id==s.project);
+    rows.push([d.toLocaleDateString('fr-FR'),d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}),s.title,proj?proj.name:'',s.wordsDelta||0,s.wordsStart||0,s.wordsEnd||0,s.timeMin||0,s.mood||'',(s.tags||[]).join('|'),(s.entry||'').replace(/\n/g,' '),(s.ideas||'').replace(/\n/g,' ')]);
+  });
+  const csv=rows.map(r=>r.map(v=>'"'+String(v||'').replace(/"/g,'""')+'"').join(',')).join('\n');
+  const cb=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
+  const cu=URL.createObjectURL(cb);
+  const b2=document.createElement('a');b2.href=cu;b2.download='familier-sessions-'+new Date().toISOString().slice(0,10)+'.csv';b2.click();
+  URL.revokeObjectURL(cu);
+  showAlert('Export JSON + CSV téléchargés. Kraaa.');
+}
+
+function importData(e){
+  const file=e.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=function(ev){
+    try{
+      const imp=JSON.parse(ev.target.result);
+      if(!imp.sessions){showAlert('Fichier invalide.');return;}
+      S={...S,...imp};
+      saveState();
+      renderFamiliar();renderProjectSelects();renderProjects();renderHistory();renderStats();updateTodayWords();
+      document.getElementById('streakNumber').textContent=S.streak||0;
+      document.querySelectorAll('.fam-btn').forEach((b,i)=>b.classList.toggle('active',i===S.familiar));
+      speak('Données restaurées. '+S.sessions.length+' sessions retrouvées. Je me souviens de tout.');
+      showAlert(S.sessions.length+' sessions importées.');
+    }catch(err){showAlert('Fichier corrompu ou incompatible.');}
+  };
+  reader.readAsText(file);e.target.value='';
+}
+
+// ─── PERSISTENCE ─────────────────────────────────────────────────────────────
+function saveState(){try{localStorage.setItem('familier_v2',JSON.stringify(S));}catch(e){}}
+function loadState(){try{const r=localStorage.getItem('familier_v2');if(r){const l=JSON.parse(r);S={...S,...l};}}catch(e){}}
+
+// ─── AMBIENT FAMILIAR ────────────────────────────────────────────────────────
+setInterval(()=>{
+  if(!timerRunning&&Math.random()<0.12){speak(pick(FAM[S.familiar].motiv));}
+},6*60*1000);
+
+
+// ─── API KEY MANAGEMENT ───────────────────────────────────────────────────────
+let API_KEY = '';
+
+function initApiKey() {
+  let stored = '';
+  try { stored = localStorage.getItem('familier_api_key') || ''; } catch(e) {}
+  if (stored) {
+    API_KEY = stored;
+    document.getElementById('apiKeyOverlay').style.display = 'none';
+  }
+  // Add settings button to topbar
+  const actions = document.querySelector('.topbar-actions');
+  if (actions) {
+    const settBtn = document.createElement('button');
+    settBtn.className = 'btn';
+    settBtn.textContent = '⚙ API';
+    settBtn.onclick = () => document.getElementById('apiKeyOverlay').style.display = 'flex';
+    actions.appendChild(settBtn);
+  }
+}
+
+function saveApiKey() {
+  const val = document.getElementById('apiKeyInput').value.trim();
+  if (!val || val.length < 10) {
+    document.getElementById('apiKeyError').style.display = 'block';
+    document.getElementById('apiKeyError').textContent = 'Clé trop courte. Vérifie que tu as tout copié.';
+    return;
+  }
+  API_KEY = val;
+  try { localStorage.setItem('familier_api_key', val); } catch(e) {}
+  document.getElementById('apiKeyOverlay').style.display = 'none';
+  document.getElementById('apiKeyError').style.display = 'none';
+  speak("Clé API activée. Je suis à pleine puissance maintenant. Kraaa.");
+}
+
+function skipApiKey() {
+  document.getElementById('apiKeyOverlay').style.display = 'none';
+  speak("Sans clé API, les fonctions IA sont désactivées. Le reste tourne.");
+}
+
+function getApiHeaders() {
+  return {
+    'Content-Type': 'application/json',
+    'x-api-key': API_KEY,
+    'anthropic-version': '2023-06-01',
+    'anthropic-dangerous-direct-browser-access': 'true'
+  };
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+function init(){
+  loadState();
+  renderFamiliar();
+  renderProjectSelects();
+  renderProjects();
+  renderHistory();
+  renderStats();
+  renderPomDots();
+  renderTimer();
+  updateTodayWords();
+  document.getElementById('streakNumber').textContent=S.streak||0;
+  document.querySelectorAll('.fam-btn').forEach((b,i)=>b.classList.toggle('active',i===S.familiar));
+  speak(pick(FAM[S.familiar].greet));
+}
+init();
+initApiKey();
+</script>
+
+<!-- API KEY MODAL -->
+<div id="apiKeyOverlay" style="position:fixed;inset:0;background:rgba(0,0,0,.95);display:flex;align-items:center;justify-content:center;z-index:1000;padding:20px">
+  <div style="background:#12121a;border:1px solid #2e2e3e;max-width:480px;width:100%;padding:36px">
+    <div style="font-family:'Space Mono',monospace;font-size:9px;letter-spacing:3px;color:#2a4a7a;text-transform:uppercase;margin-bottom:16px">✦ Clé API Anthropic</div>
+    <div style="font-size:15px;color:#c8c4b9;line-height:1.7;margin-bottom:24px">Le Familier a besoin de ta clé API pour activer l'intelligence artificielle. Elle sera stockée <b style="color:#e8e4d9">uniquement dans ton navigateur</b>, jamais envoyée ailleurs.</div>
+    <div style="margin-bottom:8px;font-family:'Space Mono',monospace;font-size:8px;color:#7a7a8e;letter-spacing:2px">TA CLÉ API</div>
+    <input type="password" id="apiKeyInput" placeholder="sk-ant-..." style="width:100%;background:#1c1c28;border:1px solid #2e2e3e;color:#e8e4d9;font-family:'Space Mono',monospace;font-size:12px;padding:10px 14px;outline:none;margin-bottom:16px;letter-spacing:1px">
+    <div style="font-family:'Space Mono',monospace;font-size:8px;color:#4a4a5e;margin-bottom:20px;line-height:1.8">Obtiens ta clé sur <b style="color:#7a7a8e">console.anthropic.com</b> → API Keys → Create Key<br>Usage typique : quelques centimes par mois.</div>
+    <div style="display:flex;gap:10px">
+      <button onclick="saveApiKey()" style="font-family:'Space Mono',monospace;font-size:9px;letter-spacing:1px;padding:8px 16px;border:1px solid #2d5a3d;background:rgba(45,90,61,.2);color:#2d5a3d;cursor:pointer;text-transform:uppercase;flex:1">Activer le Familier</button>
+      <button onclick="skipApiKey()" style="font-family:'Space Mono',monospace;font-size:9px;letter-spacing:1px;padding:8px 16px;border:1px solid #2e2e3e;background:transparent;color:#4a4a5e;cursor:pointer;text-transform:uppercase">Sans IA</button>
+    </div>
+    <div id="apiKeyError" style="color:#c0392b;font-family:'Space Mono',monospace;font-size:9px;margin-top:10px;display:none">Clé invalide ou trop courte.</div>
+  </div>
+</div>
+</body>
+</html>
